@@ -8,39 +8,21 @@
 home_hide_cash_icon = switch,true,tag=首页隐藏「领现金」,desc=开启后移除首页右上角「领现金」图标
 home_hide_hot_words = switch,true,tag=首页隐藏搜索框下方热词,desc=开启后移除首页搜索框下方热门搜索词条
 home_hide_promo_cards = switch,true,tag=首页隐藏促销/直播红包卡片,desc=开启后移除首页信息流中的消费券宫格、直播抢红包、活动 Banner 与推广广告卡
-home_hide_promo_tabs = switch,false,tag=隐藏首页顶栏活动频道,desc=开启后移除首页顶栏「阿里健康 / 国补 / 百补」，仅保留「关注 / 推荐」
+tab_hide_alihealth = switch,true,tag=隐藏顶栏「阿里健康」,desc=开启后移除首页顶栏「阿里健康」频道
+tab_hide_guobu = switch,true,tag=隐藏顶栏「国补」,desc=开启后移除首页顶栏「国补」频道
+tab_hide_baibu = switch,true,tag=隐藏顶栏「百补」,desc=开启后移除首页顶栏「百补」频道
 mine_hide_coupon_card = switch,true,tag=我的天猫隐藏领券与资产卡,desc=开启后移除我的天猫「双12领券中心 / 红包优惠券借钱 / 无门槛金刚券」卡片
 mine_hide_icon_bar = switch,true,tag=我的天猫隐藏功能图标栏,desc=开启后移除我的天猫「猫猫币 / 免单 / 免费兑鸡蛋 / 多买多返」图标栏
-mine_hide_waterfall = switch,true,tag=我的天猫隐藏底部推荐瀑布流,desc=开启后移除我的天猫底部商品推荐瀑布流
-msg_hide_waterfall = switch,true,tag=消息页隐藏底部推荐瀑布流,desc=开启后移除消息页底部商品推荐瀑布流
-cart_hide_waterfall = switch,true,tag=购物车隐藏底部推荐瀑布流,desc=开启后移除购物车底部商品推荐瀑布流
 
 [Rule]
 AND,((DOMAIN,acs.m.taobao.com),(DEST-PORT,443),(NOT,((PROTOCOL,HTTPS)))),REJECT
 AND,((DOMAIN,guide-acs.m.taobao.com),(DEST-PORT,443),(NOT,((PROTOCOL,HTTPS)))),REJECT
 AND,((DOMAIN,trade-acs.m.taobao.com),(DEST-PORT,443),(NOT,((PROTOCOL,HTTPS)))),REJECT
 AND,((DOMAIN,waimai-guide.ele.me),(DEST-PORT,443),(NOT,((PROTOCOL,HTTPS)))),REJECT
-
 AND,((DOMAIN,acs.m.taobao.com),(PROTOCOL,QUIC)),REJECT
 AND,((DOMAIN,guide-acs.m.taobao.com),(PROTOCOL,QUIC)),REJECT
 AND,((DOMAIN,trade-acs.m.taobao.com),(PROTOCOL,QUIC)),REJECT
 AND,((DOMAIN,waimai-guide.ele.me),(PROTOCOL,QUIC)),REJECT
-
-DOMAIN,amdc.m.taobao.com,DIRECT
-DOMAIN,amdc.wapa.taobao.com,DIRECT
-DOMAIN,atoken.m.taobao.com,DIRECT
-DOMAIN,ossgw.alicdn.com,DIRECT
-DOMAIN,hudong.alicdn.com,DIRECT
-IP-CIDR,47.246.103.9/32,DIRECT,no-resolve
-IP-CIDR,47.246.103.10/32,DIRECT,no-resolve
-IP-CIDR,59.82.113.10/32,DIRECT,no-resolve
-IP-CIDR,59.82.113.39/32,DIRECT,no-resolve
-IP-CIDR,59.82.113.219/32,DIRECT,no-resolve
-IP-CIDR,59.82.113.252/32,DIRECT,no-resolve
-IP-CIDR,106.11.43.70/32,DIRECT,no-resolve
-IP-CIDR,106.11.43.138/32,DIRECT,no-resolve
-IP-CIDR,203.119.204.160/32,DIRECT,no-resolve
-
 DOMAIN-SUFFIX,tanx.com,REJECT
 DOMAIN,adashx.m.taobao.com,REJECT
 DOMAIN,h-adashx.ut.taobao.com,REJECT
@@ -48,20 +30,11 @@ DOMAIN,adashbc.ut.taobao.com,REJECT
 DOMAIN,adashxgc.ut.taobao.com,REJECT
 DOMAIN,mtl.alibaba-inc.com,REJECT
 
-DOMAIN-SUFFIX,alicdn.com,DIRECT
-DOMAIN-SUFFIX,alibabausercontent.com,DIRECT
-DOMAIN-SUFFIX,tbcdn.cn,DIRECT
-DOMAIN,dinamicx-publish.oss-cn-zhangjiakou.aliyuncs.com,DIRECT
-DOMAIN-SUFFIX,taobao.com,DIRECT
-DOMAIN-SUFFIX,tmall.com,DIRECT
-DOMAIN-SUFFIX,ele.me,DIRECT
-
 [Rewrite]
 ^http:\/\/(?:amdc\.(?:m|wapa)\.taobao\.com|\d{1,3}(?:\.\d{1,3}){3}(?::\d+)?)\/amdc\/mobileDispatch\?.*appkey=12615387 header-replace Accept-Encoding gzip
 ^http:\/\/(?:amdc\.(?:m|wapa)\.taobao\.com|\d{1,3}(?:\.\d{1,3}){3}(?::\d+)?)\/amdc\/mobileDispatch\?.*appkey=12615387 header-del available-dictionary Available-Dictionary x-zstd X-Zstd
 ^https?:\/\/(?:acs|guide-acs|trade-acs)\.m\.taobao\.com\/gw\/mtop\.(?:tmall\.(?:infinity\.gateway\.execute|recommend\.trade\.rec\.feeds)|tmallx\.search\.(?:placeholder|searchsign|hq|hotsalelist4xservice)|fc\.(?:resource\.(?:tacdata|data|float\.protocol)\.get|touch\.msgbox(?:frontfacade\.querymodulesconfig|\.topcard\.get)))\/ header-replace Accept-Encoding gzip
 ^https?:\/\/(?:acs|guide-acs|trade-acs)\.m\.taobao\.com\/gw\/mtop\.(?:tmall\.(?:infinity\.gateway\.execute|recommend\.trade\.rec\.feeds)|tmallx\.search\.(?:placeholder|searchsign|hq|hotsalelist4xservice)|fc\.(?:resource\.(?:tacdata|data|float\.protocol)\.get|touch\.msgbox(?:frontfacade\.querymodulesconfig|\.topcard\.get)))\/ header-del available-dictionary Available-Dictionary x-zstd X-Zstd
-
 ^https?:\/\/poplayer\.template\.alibaba\.com\/ reject-dict
 ^https?:\/\/(?:acs|guide-acs|trade-acs)\.m\.taobao\.com\/gw\/mtop\.tmall\.rpm\.splash\.query\/ reject-dict
 ^https?:\/\/(?:acs|guide-acs|trade-acs)\.m\.taobao\.com\/gw\/mtop\.tmall\.fc\.resource\.fatigue\.expose\/ reject-dict
@@ -69,8 +42,8 @@ DOMAIN-SUFFIX,ele.me,DIRECT
 
 [Script]
 http-response ^http:\/\/(?:amdc\.(?:m|wapa)\.taobao\.com|\d{1,3}(?:\.\d{1,3}){3}(?::\d+)?)\/amdc\/mobileDispatch\?.*appkey=12615387 script-path=https://raw.githubusercontent.com/xingjiu29/Tmall/refs/heads/main/Tmall.js, requires-body=true, timeout=5, tag=天猫AMDC精准清洗
-http-request ^https?:\/\/(?:acs|guide-acs|trade-acs)\.m\.taobao\.com\/gw\/mtop\.(?:tmall\.(?:fc\.resource\.popplayer\.precheck|recommend\.trade\.rec\.feeds)|fc\.(?:resource\.float\.protocol\.get|touch\.msgbox\.topcard\.get)|tmallx\.search\.(?:searchsign|hq|hotsalelist4xservice))\/ script-path=https://raw.githubusercontent.com/xingjiu29/Tmall/refs/heads/main/Tmall.js, timeout=5, argument=[{home_hide_cash_icon},{home_hide_hot_words},{home_hide_promo_cards},{home_hide_promo_tabs},{mine_hide_coupon_card},{mine_hide_icon_bar},{mine_hide_waterfall},{msg_hide_waterfall},{cart_hide_waterfall}], tag=天猫0ms直截弹窗热搜与推荐流
-http-response ^https?:\/\/(?:acs|guide-acs|trade-acs)\.m\.taobao\.com\/gw\/mtop\.(?:tmall\.(?:infinity\.gateway\.execute|recommend\.trade\.rec\.feeds)|tmallx\.search\.(?:placeholder|searchsign|hq|hotsalelist4xservice)|fc\.(?:resource\.(?:tacdata|data|float\.protocol)\.get|touch\.msgbox(?:frontfacade\.querymodulesconfig|\.topcard\.get)))\/ script-path=https://raw.githubusercontent.com/xingjiu29/Tmall/refs/heads/main/Tmall.js, requires-body=true, timeout=15, argument=[{home_hide_cash_icon},{home_hide_hot_words},{home_hide_promo_cards},{home_hide_promo_tabs},{mine_hide_coupon_card},{mine_hide_icon_bar},{mine_hide_waterfall},{msg_hide_waterfall},{cart_hide_waterfall}], tag=天猫首页搜索消息购物车与我的天猫精简
+http-request ^https?:\/\/(?:acs|guide-acs|trade-acs)\.m\.taobao\.com\/gw\/mtop\.(?:tmall\.(?:fc\.resource\.popplayer\.precheck|recommend\.trade\.rec\.feeds)|fc\.(?:resource\.float\.protocol\.get|touch\.msgbox\.topcard\.get)|tmallx\.search\.(?:searchsign|hq|hotsalelist4xservice))\/ script-path=https://raw.githubusercontent.com/xingjiu29/Tmall/refs/heads/main/Tmall.js, timeout=5, argument=[{home_hide_cash_icon},{home_hide_hot_words},{home_hide_promo_cards},{tab_hide_alihealth},{tab_hide_guobu},{tab_hide_baibu},{mine_hide_coupon_card},{mine_hide_icon_bar}], tag=天猫0ms直截弹窗热搜与推荐流
+http-response ^https?:\/\/(?:acs|guide-acs|trade-acs)\.m\.taobao\.com\/gw\/mtop\.(?:tmall\.(?:infinity\.gateway\.execute|recommend\.trade\.rec\.feeds)|tmallx\.search\.(?:placeholder|searchsign|hq|hotsalelist4xservice)|fc\.(?:resource\.(?:tacdata|data|float\.protocol)\.get|touch\.msgbox(?:frontfacade\.querymodulesconfig|\.topcard\.get)))\/ script-path=https://raw.githubusercontent.com/xingjiu29/Tmall/refs/heads/main/Tmall.js, requires-body=true, timeout=15, argument=[{home_hide_cash_icon},{home_hide_hot_words},{home_hide_promo_cards},{tab_hide_alihealth},{tab_hide_guobu},{tab_hide_baibu},{mine_hide_coupon_card},{mine_hide_icon_bar}], tag=天猫首页搜索消息购物车与我的天猫精简
 
 [Mitm]
 hostname = acs.m.taobao.com, guide-acs.m.taobao.com, trade-acs.m.taobao.com, waimai-guide.ele.me, poplayer.template.alibaba.com
