@@ -14,7 +14,7 @@
   }
 
   const appKey = getReqHeader("x-appkey").trim();
-  if (appKey === "21380790") {
+  if (appKey && appKey !== "12615387") {
     $done({});
     return;
   }
@@ -29,25 +29,25 @@
   const ARG_KEYS = [
     "home_hide_cash_icon",
     "home_hide_hot_words",
+    "home_hide_icon_bar",
     "home_hide_promo_cards",
-    "home_hide_promo_tabs",
+    "tab_hide_alihealth",
+    "tab_hide_guobu",
+    "tab_hide_baibu",
     "mine_hide_coupon_card",
     "mine_hide_icon_bar",
-    "mine_hide_waterfall",
-    "msg_hide_waterfall",
-    "cart_hide_waterfall",
   ];
 
   const DEFAULT_CFG = {
     home_hide_cash_icon: true,
     home_hide_hot_words: true,
+    home_hide_icon_bar: true,
     home_hide_promo_cards: true,
-    home_hide_promo_tabs: false,
+    tab_hide_alihealth: true,
+    tab_hide_guobu: true,
+    tab_hide_baibu: true,
     mine_hide_coupon_card: true,
     mine_hide_icon_bar: true,
-    mine_hide_waterfall: true,
-    msg_hide_waterfall: true,
-    cart_hide_waterfall: true,
   };
 
   function parseArgs() {
@@ -169,7 +169,7 @@
       return;
     }
 
-    if (lowerUrl.includes("mtop.tmall.recommend.trade.rec.feeds") && CFG.cart_hide_waterfall) {
+    if (lowerUrl.includes("mtop.tmall.recommend.trade.rec.feeds")) {
       mockMtopJson("mtop.tmall.recommend.trade.rec.feeds", {
         data: [],
         hasMore: "false",
@@ -178,7 +178,7 @@
       return;
     }
 
-    if (lowerUrl.includes("mtop.tmall.infinity.gateway.execute") && CFG.msg_hide_waterfall) {
+    if (lowerUrl.includes("mtop.tmall.infinity.gateway.execute")) {
       const combined = decodeCombinedReq();
       if (combined.includes("GUSESS_WHAT_YOU_LIKE_PAGE_ULTRON") || combined.includes("TM_MESSAGE_RECMD")) {
         mockMtopJson("mtop.tmall.infinity.gateway.execute", {
@@ -198,8 +198,7 @@
       while ((m = re.exec(combined)) !== null) {
         matches.push(m[1]);
       }
-      const KEEP_REGIONS = new Set(["res_tmall_home_bottom_tab"]);
-      if (matches.length > 0 && matches.every((r) => !KEEP_REGIONS.has(r))) {
+      if (matches.length > 0) {
         const dataMap = {};
         for (const r of matches) {
           dataMap[r] = { frameList: [] };
@@ -341,6 +340,15 @@
     if (CFG.home_hide_hot_words && (lk === "tmall_home_search_hot_word" || tp.includes("search_hot_word"))) {
       return true;
     }
+    if (
+      CFG.home_hide_icon_bar &&
+      (lk === "tmall_home_mx_icon_v2_container" ||
+        lk === "tmall_home_mx_slider_icon_v1_designtoken" ||
+        tp.includes("mx_slider_icon") ||
+        lk.includes("mx_icon_v2"))
+    ) {
+      return true;
+    }
     if (!CFG.home_hide_promo_cards) return false;
     if (
       tp.includes("tmall_home_mix_promotion_grid4") ||
@@ -387,7 +395,7 @@
         return c && c.type === "tmall_common_recommend_template_ultron";
       }));
 
-    if (isMsgRec && CFG.msg_hide_waterfall) {
+    if (isMsgRec) {
       d.data = {};
       d.hierarchy = { root: "infinity_root_node", structure: { infinity_root_node: [] } };
       if (!d.global || typeof d.global !== "object") d.global = {};
@@ -418,8 +426,10 @@
             continue;
           }
           if (
-            CFG.mine_hide_waterfall &&
-            (lk === "mytmall_select_waterfall" || lk.includes("my_tmall_water_fall") || tp.includes("tm_my_recommend_item") || tp.includes("tm_my_fixed_recommend_item"))
+            lk === "mytmall_select_waterfall" ||
+            lk.includes("my_tmall_water_fall") ||
+            tp.includes("tm_my_recommend_item") ||
+            tp.includes("tm_my_fixed_recommend_item")
           ) {
             delete compMap[k];
             removed.add(k);
@@ -431,19 +441,34 @@
         d.hierarchy.structure = stripStructureKeys(d.hierarchy.structure, removed);
       }
       if (d.global && typeof d.global === "object") {
-        if (CFG.mine_hide_waterfall) {
-          if (d.global.hasMore !== "false") {
-            d.global.hasMore = "false";
+        if (d.global.hasMore !== "false") {
+          d.global.hasMore = "false";
+          changed = true;
+        }
+        if (d.global.inspireInsertConfig) {
+          delete d.global.inspireInsertConfig;
+          changed = true;
+        }
+        if (d.global.actionBar && d.global.actionBar.searchBox && typeof d.global.actionBar.searchBox === "object") {
+          const sb = d.global.actionBar.searchBox;
+          for (const sk of ["placeHolder", "defaultQuery", "query", "showQuery", "text"]) {
+            if (typeof sb[sk] === "string" && sb[sk].length > 0) {
+              sb[sk] = "";
+              changed = true;
+            }
+          }
+          if (typeof sb.action === "string" && (sb.action.includes("placeHolder=") || sb.action.includes("defaultQuery="))) {
+            sb.action = "tmall://page.tm/searchinput?fromPage=mytmall&searchType=default";
             changed = true;
           }
-          if (d.global.inspireInsertConfig) {
-            delete d.global.inspireInsertConfig;
+          if (typeof sb.searchResultAction === "string" && sb.searchResultAction.includes("q=")) {
+            sb.searchResultAction = "tmall://page.tm/searchinput?fromPage=mytmall&searchType=default";
             changed = true;
           }
         }
         if (d.global.refreshCardV2 && typeof d.global.refreshCardV2 === "object") {
           const rc = d.global.refreshCardV2;
-          if (CFG.mine_hide_waterfall && rc.paramsWithWaterfall) {
+          if (rc.paramsWithWaterfall) {
             delete rc.paramsWithWaterfall;
             changed = true;
           }
@@ -461,27 +486,110 @@
     }
 
     // Tmall Home / Recommend Tab
-    if (d.attachment && d.attachment.tabHeader && d.attachment.tabHeader.fields && d.attachment.tabHeader.fields.tabHeader) {
-      const th = d.attachment.tabHeader.fields.tabHeader;
-      if (CFG.home_hide_cash_icon && "ext2" in th) {
-        delete th.ext2;
+    const shouldHideTopTab = (t) => {
+      if (!t || typeof t !== "object") return false;
+      const tid = String(t.tabId || "").toLowerCase();
+      const title = String(t.title || "").trim();
+      if (tid === "subscribe" || tid === "recommend") return false;
+      if (CFG.tab_hide_alihealth && (tid === "promotion_9nchannel" || title.includes("阿里健康"))) return true;
+      if (CFG.tab_hide_guobu && (tid === "promotion_fanhongbao" || title === "国补")) return true;
+      if (CFG.tab_hide_baibu && (tid === "promotion_baibu" || title === "百补")) return true;
+      return false;
+    };
+
+    const hiddenTabIds = new Set();
+    if (d.attachment && typeof d.attachment === "object") {
+      if ("floatTips" in d.attachment) {
+        delete d.attachment.floatTips;
         changed = true;
       }
-      if (CFG.home_hide_promo_tabs && Array.isArray(th.tabs)) {
-        const kept = th.tabs.filter((t) => t && (t.tabId === "subscribe" || t.tabId === "recommend"));
-        if (kept.length > 0 && kept.length !== th.tabs.length) {
-          for (let i = 0; i < kept.length; i++) {
-            kept[i].index = String(i);
+      if (d.attachment.tabHeader && d.attachment.tabHeader.fields) {
+        const thf = d.attachment.tabHeader.fields;
+        if (thf.enableAIMainTab && thf.enableAIMainTab !== "false") {
+          thf.enableAIMainTab = "false";
+          changed = true;
+        }
+        if (thf.search && typeof thf.search === "object") {
+          const sr = thf.search;
+          for (const sk of ["query", "showQuery", "text", "defaultQuery", "placeHolder", "queryBenefitText", "queryBenefitBackgroundColor", "queryBenefitTextColor", "icon", "queryIcon", "accessibilityText", "firstHotQueryColor"]) {
+            if (typeof sr[sk] === "string" && sr[sk].length > 0) {
+              sr[sk] = "";
+              changed = true;
+            }
           }
-          th.tabs = kept;
-          th.selectedIndex = "1";
+          if (sr.isBold && sr.isBold !== "false") {
+            sr.isBold = "false";
+            changed = true;
+          }
+          if (sr.animationData) {
+            delete sr.animationData;
+            changed = true;
+          }
+          if (typeof sr.action === "string" && (sr.action.includes("defaultQuery=") || sr.action.includes("placeHolder=") || sr.action.includes("showQuery=") || sr.action.includes("queryBenefitText="))) {
+            sr.action = "tmall://page.tm/searchinput?fromPage=homepage&noRegulation=true&searchType=default";
+            changed = true;
+          }
+          if (typeof sr.resultAction === "string" && (sr.resultAction.includes("q=") || sr.resultAction.includes("showQuery="))) {
+            sr.resultAction = "tmall://page.tm/searchinput?fromPage=homepage&noRegulation=true&searchType=default";
+            changed = true;
+          }
+        }
+        if (thf.tabHeader) {
+          const th = thf.tabHeader;
+          if (CFG.home_hide_cash_icon && "ext2" in th) {
+            delete th.ext2;
+            changed = true;
+          }
+          if (Array.isArray(th.tabs)) {
+            const kept = [];
+            for (let i = 0; i < th.tabs.length; i++) {
+              const t = th.tabs[i];
+              if (shouldHideTopTab(t)) {
+                if (t && t.tabId) hiddenTabIds.add(t.tabId);
+              } else {
+                kept.push(t);
+              }
+            }
+            if (kept.length > 0 && kept.length !== th.tabs.length) {
+              let recIdx = 0;
+              for (let i = 0; i < kept.length; i++) {
+                kept[i].index = String(i);
+                if (kept[i].tabId === "recommend") recIdx = i;
+              }
+              th.tabs = kept;
+              th.selectedIndex = String(recIdx);
+              changed = true;
+            }
+          }
+        }
+      }
+    }
+
+    if (d.global && d.global.extraParams && typeof d.global.extraParams === "object") {
+      const ep = d.global.extraParams;
+      if (ep.showAITabbar && ep.showAITabbar !== "false") {
+        ep.showAITabbar = "false";
+        changed = true;
+      }
+      if (ep.enableInputDynamicHint && ep.enableInputDynamicHint !== "false") {
+        ep.enableInputDynamicHint = "false";
+        changed = true;
+      }
+      if (ep.aiTab2Config && typeof ep.aiTab2Config === "object" && ep.aiTab2Config.showAITab2 !== "false") {
+        ep.aiTab2Config.showAITab2 = "false";
+        changed = true;
+      }
+      if (hiddenTabIds.size > 0 && ep.homeImageChangeConfig && Array.isArray(ep.homeImageChangeConfig.subTabList)) {
+        const nextSub = ep.homeImageChangeConfig.subTabList.filter((s) => s && !hiddenTabIds.has(s.tabId));
+        if (nextSub.length !== ep.homeImageChangeConfig.subTabList.length) {
+          ep.homeImageChangeConfig.subTabList = nextSub;
           changed = true;
         }
       }
     }
 
-    if (CFG.home_hide_promo_tabs && Array.isArray(d.pages)) {
-      const keptPages = d.pages.filter((p) => p && (p.pageId === "subscribe" || p.pageId === "recommend"));
+    if (hiddenTabIds.size > 0 && Array.isArray(d.pages)) {
+      const keptPages = d.pages.filter((p) => p && !hiddenTabIds.has(p.pageId));
       if (keptPages.length > 0 && keptPages.length !== d.pages.length) {
         d.pages = keptPages;
         changed = true;
@@ -489,8 +597,13 @@
     }
 
     if (compMap) {
-      const removed = new Set();
+      const removed = new Set(hiddenTabIds);
       for (const k of Object.keys(compMap)) {
+        if (removed.has(k)) {
+          delete compMap[k];
+          changed = true;
+          continue;
+        }
         const comp = compMap[k];
         if (isTmallHomeJunkCard(k, comp)) {
           delete compMap[k];
@@ -512,7 +625,7 @@
     for (let i = 0; i < root.data.result.length; i++) {
       const item = root.data.result[i];
       if (!item || typeof item !== "object") continue;
-      for (const fk of ["text", "showQuery", "query", "queryBenefitText", "queryBenefitBackgroundColor", "queryBenefitTextColor", "queryIcon", "mmbCount", "extendparam", "firstHotQueryColor"]) {
+      for (const fk of ["text", "showQuery", "query", "defaultQuery", "placeHolder", "queryBenefitText", "queryBenefitBackgroundColor", "queryBenefitTextColor", "queryIcon", "mmbCount", "extendparam", "firstHotQueryColor"]) {
         if (typeof item[fk] === "string" && item[fk].length > 0) {
           item[fk] = "";
           changed = true;
@@ -520,6 +633,10 @@
       }
       if (item.mmb && item.mmb !== "false") {
         item.mmb = "false";
+        changed = true;
+      }
+      if (item.isBold && item.isBold !== "false") {
+        item.isBold = "false";
         changed = true;
       }
     }
@@ -534,6 +651,31 @@
       fudian.data = {};
       changed = true;
     }
+    const cfgBlock = root.data["2020041300"];
+    if (cfgBlock && Array.isArray(cfgBlock.data)) {
+      const DROP_CONTACTORS = new Set(["myTmallPullRefresh", "homePullRefresh", "tmall-tabbar-ai"]);
+      for (let i = 0; i < cfgBlock.data.length; i++) {
+        const entry = cfgBlock.data[i];
+        if (!entry || typeof entry !== "object") continue;
+        const inner = entry.data;
+        if (inner && inner.contactors && typeof inner.contactors === "object") {
+          for (const ck of DROP_CONTACTORS) {
+            if (ck in inner.contactors) {
+              delete inner.contactors[ck];
+              changed = true;
+            }
+          }
+        }
+        if (Array.isArray(entry.activities)) {
+          const before = entry.activities.length;
+          entry.activities = entry.activities.filter((act) => {
+            if (!act || !Array.isArray(act.executeRule)) return true;
+            return !act.executeRule.some((r) => r && DROP_CONTACTORS.has(r.contactorId));
+          });
+          if (entry.activities.length !== before) changed = true;
+        }
+      }
+    }
     return changed;
   }
 
@@ -542,7 +684,6 @@
     const map = root.data.data;
     let changed = false;
     for (const k of Object.keys(map)) {
-      if (k === "res_tmall_home_bottom_tab") continue;
       const entry = map[k];
       if (entry && Array.isArray(entry.frameList) && entry.frameList.length > 0) {
         entry.frameList = [];
@@ -561,7 +702,7 @@
         item.TopCard = false;
         changed = true;
       }
-      if (CFG.msg_hide_waterfall && "Feeds" in item && item.Feeds !== false) {
+      if ("Feeds" in item && item.Feeds !== false) {
         item.Feeds = false;
         changed = true;
       }
@@ -632,7 +773,7 @@
     return;
   }
 
-  if (lowerUrl.includes("mtop.tmall.recommend.trade.rec.feeds") && CFG.cart_hide_waterfall) {
+  if (lowerUrl.includes("mtop.tmall.recommend.trade.rec.feeds")) {
     if (processSingleJson((root) => {
       if (!root || !root.data || !Array.isArray(root.data.data) || root.data.data.length === 0) return false;
       root.data.data = [];
